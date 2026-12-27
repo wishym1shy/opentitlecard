@@ -17,7 +17,8 @@ async function saveSet(page) {
 }
 const openSet = async (page, content) => { await page.setInputFiles('#batchFile', { name: 'set.opntcd', mimeType: 'application/json', buffer: Buffer.from(typeof content === 'string' ? content : JSON.stringify(content)) }); };
 const cardFormats = (page) => page.evaluate(() => { __tt.renderNow(); return __tt.cards.map((c, i) => { const live = i === __tt.active ? __tt.S : c; return { text: live.text, ital: live.ital.join(''), bold: live.bold.join(''), und: live.und.join('') }; }); });
-const pressed = (page, id) => page.locator(id).getAttribute('aria-pressed');
+// the buttons follow with the next render, so wait for them
+const expectPressed = (page, id, value) => expect(page.locator(id)).toHaveAttribute('aria-pressed', value);
 
 test.describe('the style bar', () => {
   test('sits right above the Font family menu, in the Text section, with room under the line above it', async ({ app: { page } }) => {
@@ -37,10 +38,10 @@ test.describe('the style bar', () => {
     await setSelection(page, 0, 5);
     await page.click('#bold');
     expect(await S(page, 'bold')).toBe('11111000000000000');
-    expect(await pressed(page, '#bold')).toBe('true');
+    await expectPressed(page, '#bold', 'true');
     await page.click('#bold');
     expect(await S(page, 'bold')).toBe('00000000000000000');
-    expect(await pressed(page, '#bold')).toBe('false');
+    await expectPressed(page, '#bold', 'false');
     await setSelection(page, 8); // a caret inside "brave"
     await page.click('#und');
     expect(await S(page, 'und')).toBe('00000011111000000');
@@ -52,12 +53,12 @@ test.describe('the style bar', () => {
   test('the buttons are pressed only while the whole selection has the format, and follow the selection', async ({ app: { page } }) => {
     await setText(page, 'Hello brave world');
     await setSelection(page, 0, 5); await page.click('#bold');
-    await setSelection(page, 0, 5); expect(await pressed(page, '#bold')).toBe('true');
-    await setSelection(page, 6, 11); await page.evaluate(() => __tt.render()); expect(await pressed(page, '#bold')).toBe('false'); // another word
-    await setSelection(page, 0, 11); await page.evaluate(() => __tt.render()); expect(await pressed(page, '#bold')).toBe('false'); // mixed
+    await setSelection(page, 0, 5); await expectPressed(page, '#bold', 'true');
+    await setSelection(page, 6, 11); await settle(page); await expectPressed(page, '#bold', 'false'); // another word
+    await setSelection(page, 0, 11); await settle(page); await expectPressed(page, '#bold', 'false'); // mixed
     await page.click('#bold'); // mixed: puts it on everything
     expect(await S(page, 'bold')).toBe('11111011111000000'); // the space between is left alone
-    expect(await pressed(page, '#bold')).toBe('true');
+    await expectPressed(page, '#bold', 'true');
   });
 
   test('Ctrl+B, Ctrl+I and Ctrl+U in the text box do the same, and Ctrl+U does not open the page source', async ({ app: { page } }) => {
