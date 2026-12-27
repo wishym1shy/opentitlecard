@@ -123,8 +123,9 @@ test.describe('Add from list', () => {
   });
 
   test('mixed: lines without a name get the next Titlecard number; blocks take the name from their first line', async ({ app: { page } }) => {
+    await setText(page, 'My own card'); // a card with the user's text stays; an untouched example would be replaced
     await paste(page, 'Named-1\tWith a name\nNo name here');
-    expect(await names(page)).toEqual(['Titlecard 1', 'Named-1', 'Titlecard 3']); // the fresh page's card stays (it has text); the third card is Titlecard 3
+    expect(await names(page)).toEqual(['Titlecard 1', 'Named-1', 'Titlecard 3']);
     await paste(page, 'Block-A\tFirst line\nsecond line\n\nJust a block', 'block');
     const last = await page.evaluate(() => __tt.cards.slice(-2).map((c) => [c.name, c.text]));
     expect(last).toEqual([['Block-A', 'First line\nsecond line'], ['Titlecard 5', 'Just a block']]);

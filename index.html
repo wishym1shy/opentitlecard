@@ -434,7 +434,7 @@
 </head>
 <body>
 <header>
-  <h1>OpenTitlecard <a id="appVersion" href="https://github.com/wishym1shy/opentitlecard/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="What's new in this version (changelog on GitHub)">v1.76</a></h1>
+  <h1>OpenTitlecard <a id="appVersion" href="https://github.com/wishym1shy/opentitlecard/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="What's new in this version (changelog on GitHub)">v1.77</a></h1>
   <button id="updateBtn" type="button" hidden title="A newer version of OpenTitlecard is out. Click to reload the page and get it (save your set first)."></button>
   <a class="gh" href="https://github.com/wishym1shy/opentitlecard" target="_blank" rel="noopener noreferrer" title="View the source on GitHub">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
@@ -3485,8 +3485,9 @@ $('#listAdd').addEventListener('click',()=>{
       r.length<2 ? {name:'',text:r[0].trim()} : {name:cleanName(r[0]), text:r.slice(1).join(' ').trim()})
     : (block?raw.split(/\n\s*\n/):raw.split('\n')).map(x=>x.trim()).filter(Boolean).map(listRow);
   stash();
-  // a lone empty card (a fresh page, or one the user cleared) is replaced by the first pasted title instead of being kept
-  if(cards.length===1 && !cards[0].text.trim()) cards.length=0;
+  // A lone card holding nothing of the user's gives way to the first pasted title: an empty one, or the fresh page's
+  // example text left as it was (it would otherwise end up in the ZIP). A name the user gave it counts as theirs.
+  if(cards.length===1 && (!cards[0].text.trim() || (!batchHasWork() && cards[0].name==='Titlecard 1'))) cards.length=0;
   const at=cards.length;
   rows.forEach(r=>cards.push(newCard(r.text,r.name||nextCardName())));
   const named=rows.filter(r=>r.name).length;
@@ -3657,7 +3658,7 @@ const HELP=[
  'A **set** is a list of cards that share one look: handy for a whole video\'s worth of titlecards. The {{Cards}} panel lists them.',
  ['ul',[
   'Add, duplicate, move or delete cards with the buttons under the list. New cards are called Titlecard 1, 2, 3… Double-click a name or press [[F2]] to rename.',
-  '{{Add from list}} (the first icon above the list) turns pasted lines into cards; paste two columns from a spreadsheet to name them too.',
+  '{{Add from list}} (the first icon above the list) turns pasted lines into cards (the example card a new set starts with is replaced); paste two columns from a spreadsheet to name them too.',
   'Cards share one style. Tick {{This card has its own style}} to give a card its own look; {{Apply preset to all cards}} puts everyone back on one.']],
  ['h','Saving'],
  'Cards are **not kept in the browser**. Save the set with {{File}} › {{Save set}} ([[Mod+S]]); it makes a `.opntcd` file. Open one with {{File}} › {{Open set…}} ([[Mod+O]]) or by dropping it on the page. The set\'s name (next to {{File}}) becomes the file name. The browser warns you before you close the tab with unsaved cards.',
