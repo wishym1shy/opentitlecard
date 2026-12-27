@@ -4,6 +4,18 @@ What changed in OpenTitlecard, newest first. The version is shown next to the ap
 
 Versions are `vMAJOR.MINOR`. Each merged pull request that changes the app adds one to the minor number (v1.31 → v1.32 → …). The changelog started at v1.31: v1.27 stands for everything merged before the UI review that led to v1.28–v1.31 (pull requests up to #31), so the numbers line up with the work done.
 
+## v1.76
+
+### Added
+- **A warning when the card doesn't fit the canvas.** If part of the card is past the edge, and so would be cut off in the PNG, the bottom bar says so. **Fit to canvas** lowers Scale until it fits (cards that share the style stay the same size). The export dialog marks the cards that are cut off, and Download PNG tells you too.
+
+### Changed
+- **Small windows and zoomed-in browsers have room for the preview.** Up to 1000 px wide, the panels start hidden and open over the preview instead of squeezing it. Up to 720 px, the page is one scrolling column: preview, text, then the panels.
+- **Deleting a preset, or saving over one with the same name, asks first.** Undo doesn't cover presets.
+
+### Fixed
+- **An empty card no longer downloads a blank PNG.** The button says "Type some text first" until there is something to export.
+
 ## v1.75
 
 ### Changed
