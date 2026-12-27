@@ -1,4 +1,4 @@
-const { test, expect, APP_URL, loadTestFont, settle, setRange } = require('./helpers');
+const { test, expect, APP_URL, loadTestFont, settle, setRange, confirmDialog } = require('./helpers');
 
 test.describe('browser storage', () => {
   test('the app works when localStorage is blocked', async ({ browser }) => {
@@ -60,7 +60,29 @@ test.describe('client presets', () => {
     await expect(page.locator('#presetSel option', { hasText: 'Temp' })).toHaveCount(1);
     await page.selectOption('#presetSel', 'Temp');
     await page.click('#presetDel');
+    await confirmDialog(page);
     await expect(page.locator('#presetSel option', { hasText: 'Temp' })).toHaveCount(0);
+  });
+
+  test('deleting or replacing a preset asks first, and Cancel changes nothing', async ({ app: { page } }) => {
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('opentitlecard.presets') || '{}'));
+    await page.click('#presetDel');   // nothing saved: nothing to ask about
+    await expect(page.locator('#confirmDlg')).toBeHidden();
+    await setRange(page, 'size', 140);
+    await page.fill('#presetName', 'Mine');
+    await page.click('#presetSave');
+    expect((await saved()).Mine.size).toBe(140);
+    await setRange(page, 'size', 90);
+    await page.click('#presetSave');
+    await confirmDialog(page, false);
+    expect((await saved()).Mine.size).toBe(140);
+    await page.click('#presetSave');
+    await confirmDialog(page, true);
+    expect((await saved()).Mine.size).toBe(90);
+    await page.click('#presetDel');
+    await expect(page.locator('#cTitle')).toHaveText('Delete “Mine”?');
+    await confirmDialog(page, false);
+    expect(Object.keys(await saved())).toEqual(['Mine']);
   });
 
   test('exporting a preset downloads valid JSON with style keys only', async ({ app: { page } }) => {
@@ -194,6 +216,7 @@ test.describe('default preset', () => {
     await savePreset(page, 'Client A');
     await page.click('#presetDefault');
     await page.click('#presetDel');
+    await confirmDialog(page);
     expect(await page.evaluate(() => localStorage.getItem('opentitlecard.defaultPreset'))).toBe('null');
     await setRange(page, 'size', 90);
     await reload(page);

@@ -57,7 +57,8 @@
   #szStatus.bad{color:#ffb3a8}
   #infoStats{display:flex;gap:16px;flex-wrap:wrap}
   #szFit{margin-left:auto} #szFit.ok{color:var(--ok)} #szFit.bad{color:#ffb3a8}
-  .usecanvas{margin-left:6px;padding:1px 8px;font-size:11.5px}
+  #clipMsg{color:#ffb3a8} #clipMsg:empty{display:none}
+  button.usecanvas{margin:-6px 0 -6px 6px;padding:1px 8px;font-size:11.5px;vertical-align:baseline}   /* never taller than its line, so the bar (and the canvas above) stays put when it appears */
   .stagebody.with-panels .view{padding-right:330px}
   #panelsToggle[aria-pressed="true"]{background:var(--accent2);border-color:var(--accent)}
   label{display:block;color:var(--mute);font-size:11.5px;margin:8px 0 3px}
@@ -133,6 +134,7 @@
   #fontWarn svg{width:16px;height:16px}
   #fontWarnMsg{inset:auto;margin:0;width:300px;padding:9px 11px;overflow:visible;background:#2a1714;border:1px solid #6b3028;border-radius:8px;color:#ffb3a8;font-size:12px;line-height:1.45;box-shadow:0 10px 30px #000a;transition:opacity .4s}
   #fontWarnMsg:before{content:"";position:absolute;left:-6px;top:var(--arrow,50%);width:10px;height:10px;margin-top:-5px;background:inherit;border:1px solid #6b3028;border-width:0 0 1px 1px;transform:rotate(45deg)}
+  #fontWarnMsg.below:before{display:none}
   #fontWarnMsg.fade{opacity:0}
   #fontWarnText{margin:0}
   #fontReset{margin-top:8px;padding:4px 10px;font-size:12px;background:#3a1d18;border-color:#6b3028;color:#ffd2ca}
@@ -305,7 +307,8 @@
   .bitem.skip{opacity:.5}
   .bitem.skip .fn{color:var(--warn)}
   .bsec{margin-top:10px;padding-top:2px;border-top:1px dashed var(--line)}
-  #bFont{display:none;margin-top:10px;padding:8px 10px;border-radius:8px;background:#2a1714;border:1px solid #6b3028;color:#ffb3a8;font-size:12px}
+  .bitem .cut{color:#ffb3a8;font-size:11.5px}
+  #bFont,#bClip{display:none;margin-top:10px;padding:8px 10px;border-radius:8px;background:#2a1714;border:1px solid #6b3028;color:#ffb3a8;font-size:12px}
   /* ---- Sidebar: flat sections split by hairlines, like a design tool's properties panel. Settings are compact fields
      (an icon you can drag to scrub, a typed value, a slim slider along the bottom) laid out two to a row. ---- */
   aside details{border-bottom:1px solid var(--line)}
@@ -377,6 +380,25 @@
   aside input[type=checkbox]:checked{background:var(--accent2);border-color:var(--accent)}
   aside input[type=checkbox]:checked:before{content:"";width:7px;height:4px;margin-top:-2px;border:solid #fff;border-width:0 0 1.5px 1.5px;transform:rotate(-45deg)}
   aside input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* Small windows; the widths match NARROW and PHONE in the script. First the panels open over the preview instead of
+     squeezing it; then everything becomes one scrolling column: preview, text and look, panels. */
+  @media (max-width:1000px){ .stagebody.with-panels .view{padding-right:18px} }
+  @media (max-width:720px){
+    html,body{height:auto} body{overflow:auto}
+    header .gh span{display:none}
+    .app{grid-template-columns:minmax(0,1fr);height:auto}
+    section.stage,.stagebody{display:contents}   /* their children join the column */
+    .toolbar{order:1} .view{order:2} .zoombar{order:3} #info{order:4} aside{order:5} .panels{order:6}
+    .view,.stagebody.with-panels .view{height:clamp(200px,40vh,340px);padding:12px;border-bottom:1px solid var(--line);background:var(--bg);touch-action:pan-y}
+    #panelsToggle.pill{display:none}
+    .zoombar{position:static;justify-self:start;margin:8px 14px}
+    aside{overflow:visible;padding:0;border-right:0;border-top:1px solid var(--line)}
+    .panels{position:static;width:auto;overflow:visible;padding:12px}
+    #fp_export{position:static;margin-top:0}
+    dialog .row{flex-wrap:wrap} dialog .row>*{flex-basis:90px} dialog .row>[style*="flex:2"]{flex-basis:100%!important}
+  }
+  /* tall enough: the preview stays in sight while you type and style */
+  @media (max-width:720px) and (min-height:600px){ .view,.stagebody.with-panels .view{position:sticky;top:0;z-index:4} }
   .fontbox{margin:14px -14px 0;padding:2px 14px 0;border-top:1px solid var(--line)}
   /* Opening and closing: sidebar sections, floating panels, the ⋮ menu and the dialogs slide or fade, quick and eased at
      both ends, so it is easy to see what just opened or closed. CSS only: interpolate-size animates to and from height
@@ -412,7 +434,7 @@
 </head>
 <body>
 <header>
-  <h1>OpenTitlecard <a id="appVersion" href="https://github.com/wishym1shy/opentitlecard/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="What's new in this version (changelog on GitHub)">v1.75</a></h1>
+  <h1>OpenTitlecard <a id="appVersion" href="https://github.com/wishym1shy/opentitlecard/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="What's new in this version (changelog on GitHub)">v1.76</a></h1>
   <button id="updateBtn" type="button" hidden title="A newer version of OpenTitlecard is out. Click to reload the page and get it (save your set first)."></button>
   <a class="gh" href="https://github.com/wishym1shy/opentitlecard" target="_blank" rel="noopener noreferrer" title="View the source on GitHub">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
@@ -715,7 +737,7 @@
     <div class="spgrid" id="spGrid" role="group" aria-label="Emoji images"></div>
     <div class="spfoot"><button type="button" id="spRemove" class="sm">Remove image</button></div>
   </div>
-  <div id="info"><span id="dims"></span><span id="infoStats"></span><span id="fileMsg" role="status"></span><span id="szFit" role="status"></span></div>
+  <div id="info"><span id="dims"></span><span id="infoStats"></span><span id="clipMsg" role="status"></span><span id="fileMsg" role="status"></span><span id="szFit" role="status"></span></div>
 </section>
 </div>
 
@@ -760,6 +782,7 @@
       <div class="row"><select id="dPreset"></select><button id="dPresetAll" class="sm" style="flex:none" title="Use this preset for every card, replacing any card's own style">Apply to all cards</button></div>
     </div>
     <div id="bFont" role="alert"></div>
+    <div id="bClip" role="alert"></div>
     <div class="bgrid" id="bGrid"></div>
   </div>
   <div class="df"><span class="status" id="bStatus" role="status" aria-live="polite"></span><button id="bCancel">Cancel</button><button id="bGo" class="primary">Download ZIP</button></div>
@@ -1273,8 +1296,10 @@ const warnOpen = () => warnMsg.matches(':popover-open');
 function setWarnTimer(kind,ms,fn){ clearTimeout(warnTimer); warnTimerKind=kind; warnTimer=setTimeout(()=>{ warnTimerKind=''; fn(); },ms); }
 function placeFontWarn(){
   const r=warnBtn.getBoundingClientRect(), h=warnMsg.offsetHeight, mid=r.top+r.height/2;
-  const top=clamp(mid-h/2,4,Math.max(4,innerHeight-h-4));
-  warnMsg.style.left=(r.right+12)+'px'; warnMsg.style.top=top+'px';
+  const w=warnMsg.offsetWidth, below=r.right+12+w>innerWidth;   // no room beside it (a phone): under the box, without the arrow
+  const top=clamp(below?r.bottom+8:mid-h/2,4,Math.max(4,innerHeight-h-4));
+  warnMsg.classList.toggle('below',below);
+  warnMsg.style.left=(below?Math.max(4,innerWidth-w-14):r.right+12)+'px'; warnMsg.style.top=top+'px';
   warnMsg.style.setProperty('--arrow',clamp(mid-top,12,h-12)+'px');   // the arrow keeps pointing at the ⚠ when clamped
 }
 function showFontWarn(){
@@ -1658,16 +1683,49 @@ function exportGeometry(){
   return {W,H,u,cx:W/2+S.offX*u,cy:H/2+S.offY*u};
 }
 
+/* Is part of the card in S/L outside the canvas, and so missing from the PNG? null if not; 'size' when the card is bigger
+   than the canvas (a smaller Scale fixes it); 'place' when it would fit but its offset or a line's nudge pushes it over
+   the edge. Nudges move the text and not the box, so the two are measured apart. Half a pixel of slack for rounding. */
+function cardClip(g){
+  if(S.tight || !L.lines.length) return null;
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  const add=(a,b,c,d)=>{ x0=Math.min(x0,a); y0=Math.min(y0,b); x1=Math.max(x1,c); y1=Math.max(y1,d); };
+  for(const l of L.lines){
+    if(S.bgOn) add(l.x0,l.y0,l.x1,l.y1);
+    if(l.items.length) add(l.tx+l.nx,l.base+l.ny-L.capH,l.tx+l.nx+l.w,l.base+l.ny+l.below);
+  }
+  const e=.5;
+  if(g.cx+x0*g.u>=-e && g.cx+x1*g.u<=g.W+e && g.cy+y0*g.u>=-e && g.cy+y1*g.u<=g.H+e) return null;
+  return cardWithin(g,0)?'place':'size';
+}
+// Would the card in S/L fit in the canvas, `m` units clear of each edge, if it sat in the centre?
+const cardWithin = (g,m) => (L.cardW+2*m)*g.u<=g.W && (L.cardH+2*m)*g.u<=g.H;
+/* The warning in the bottom bar, with a one-click fix when Scale can solve it. Rebuilt only when it changes, so a redraw
+   doesn't replace the button under the pointer. */
+function updateClip(g){
+  const el=$('#clipMsg'), why=cardClip(g), kind=!why?'':why==='place'?'place':S.size>+$('#size').min?'size':'min';
+  if(el.dataset.kind===kind) return;
+  el.dataset.kind=kind;
+  el.textContent={'':'', place:'⚠ Part of the card is past the canvas edge and will be cut off. Move it back with X / Y offset or its line nudge.',
+    size:'⚠ The card is bigger than the canvas: the PNG will be cut off. ', min:'⚠ The card is bigger than the canvas even at the smallest Scale. Add line breaks or set Max card width.'}[kind];
+  if(kind!=='size') return;
+  const b=document.createElement('button');
+  b.type='button'; b.className='sm usecanvas'; b.textContent='Fit to canvas';
+  b.title='Lower Scale until the card fits. Cards that share this style are scaled together.';
+  b.addEventListener('click',fitToCanvas);
+  el.append(b);
+}
+
 let raf=0;
 function render(){ cancelAnimationFrame(raf); raf=requestAnimationFrame(renderNow); }
 function renderNow(){
   L=layout();
   syncNudgeRows(); syncSlotRows(); const fontOk=updateFontChip(); syncFmtBar(); renderCards();
   const g=exportGeometry();
-  const big=tooLarge(g), xb=$('#export');
-  xb.disabled=big; xb.classList.toggle('warn',!fontOk&&!big);
-  xb.textContent = big ? `Too large: max ${MAX_SIDE} px a side` : fontOk ? 'Download PNG' : 'Download PNG (fallback font!)';
-  xb.title = big ? 'Lower the export scale (tight crop) to stay within 4K.' : '';
+  const empty=!L.lines.length, big=!empty&&tooLarge(g), xb=$('#export');
+  xb.disabled=big||empty; xb.classList.toggle('warn',!fontOk&&!big&&!empty);
+  xb.textContent = empty ? 'Type some text first' : big ? `Too large: max ${MAX_SIDE} px a side` : fontOk ? 'Download PNG' : 'Download PNG (fallback font!)';
+  xb.title = empty ? 'This card has no text, so its PNG would be blank.' : big ? 'Lower the export scale (tight crop) to stay within 4K.' : '';
   const cv=$('#cv');
   placeView(g);
   // The bitmap is as sharp as the screen needs at this zoom, but never larger than the export itself: past 100% the
@@ -1680,7 +1738,7 @@ function renderNow(){
   draw(cv.getContext('2d'),cv.width,cv.height,{u:g.u*k,cx:g.cx*k,cy:g.cy*k,guides:true,sel});
   drawMockup(cv.getContext('2d'),g,k);     // behind the card; preview only, like the safe zone
   drawSafeZone(cv.getContext('2d'),g,k);   // preview only: export paints with draw() alone
-  mockupStatus(); safeZoneStatus(g);
+  mockupStatus(); safeZoneStatus(g); updateClip(g);
   $('#dims').textContent = `${g.W} × ${g.H} px${S.tight?' (tight crop)':''}`;
   updateSlotInfo(g); updateEmojiSlotBar(); syncSlotPicker();
   $('#infoStats').innerHTML = `<span>${L.lines.length} line${L.lines.length===1?'':'s'}</span><span>card ${Math.round(L.cardW*g.u)} × ${Math.round(L.cardH*g.u)} px</span>`;
@@ -2565,28 +2623,38 @@ function cardFits(){
 }
 // The largest whole Scale up to `base` at which every card in `list` fits with `style`. Text widths don't grow exactly
 // in proportion (wrapping, emoji slots, rounding), so it searches rather than divides. The slider's minimum if nothing fits.
-function fitSize(list,style,base){
-  const min=+$('#size').min, fits=sz=>list.every(c=>withCard({...c,style:{...style,size:sz}},cardFits));
+function fitSize(list,style,base,ok=cardFits){
+  const min=+$('#size').min, fits=sz=>list.every(c=>withCard({...c,style:{...style,size:sz}},ok));
   if(fits(base)) return base;
   let lo=min, hi=base;
   while(hi-lo>1){ const mid=(lo+hi)>>1; if(fits(mid)) lo=mid; else hi=mid; }
   return lo;
+}
+// Sets one style's Scale so every card in `list` fits, and remembers the user's own choice (autoMemo). True if it changed.
+function fitStyle(key,list,style,ok){
+  if(!list.length) return false;
+  const m=autoMemo.get(key), base=m&&m.size===style.size?m.base:style.size, size=fitSize(list,style,base,ok);
+  autoMemo.set(key,{size,base});
+  if(size===style.size) return false;
+  style.size=size; return true;
+}
+const adoptSize = () => { S.size=(cards[active].style||sharedStyle).size; nudgeSig=''; };
+/* "Fit to canvas" in the bottom bar: the style of the card in front, so every card sharing it stays the same size. Only
+   the card's size counts, not its offset: a card placed near an edge would otherwise shrink to almost nothing. */
+function fitToCanvas(){
+  stash();
+  const c=cards[active], ok=()=>cardWithin(exportGeometry(),AUTO_MARGIN);
+  if(c.style ? !fitStyle('card:'+c.name,[c],c.style,ok) : !fitStyle('shared',cards.filter(x=>!x.style),sharedStyle,ok)) return;
+  adoptSize(); lastKind=''; persistStyle(); syncControls(); record(); render();
 }
 // Fits every style to the canvas in S, if its size differs from `before` (frameDims() as it was). Returns true if any
 // Scale changed. The caller saves, records and redraws.
 function autoFit(before){
   if(!autoScale || S.tight || frameDims().join()===before.join()) return false;
   stash();
-  let changed=false;
-  const fitStyle=(key,list,style)=>{
-    if(!list.length) return;
-    const m=autoMemo.get(key), base=m&&m.size===style.size?m.base:style.size, size=fitSize(list,style,base);
-    autoMemo.set(key,{size,base});
-    if(size!==style.size){ style.size=size; changed=true; }
-  };
-  fitStyle('shared',cards.filter(c=>!c.style),sharedStyle);
-  cards.forEach(c=>{ if(c.style) fitStyle('card:'+c.name,[c],c.style); });
-  if(changed){ S.size=(cards[active].style||sharedStyle).size; nudgeSig=''; }
+  let changed=fitStyle('shared',cards.filter(c=>!c.style),sharedStyle);
+  cards.forEach(c=>{ if(c.style && fitStyle('card:'+c.name,[c],c.style)) changed=true; });
+  if(changed) adoptSize();
   return changed;
 }
 $('#autoScale').checked=autoScale;
@@ -2689,21 +2757,33 @@ $('#pbg').addEventListener('click',e=>{
 const PANELS_KEY='opentitlecard.panels', PANELS_MIN={emoji:true,canvas:true,safezone:true,export:true};
 const panelState=(()=>{ const raw=store.get(PANELS_KEY,{});
   return {hidden:!!raw&&typeof raw==='object'&&raw.hidden===true, min:{...PANELS_MIN}}; })();
+/* Small windows (and zoomed-in browsers). NARROW: no room for the preview beside the stack, so it starts hidden and
+   opens over the preview; that is only for as long as the window is narrow, and the saved choice is left alone. PHONE:
+   the page becomes one scrolling column with the panels last, so they always show. Same widths as in the CSS. */
+const NARROW=matchMedia('(max-width:1000px)'), PHONE=matchMedia('(max-width:720px)');
+let narrowHidden=true;
+const panelsHidden = () => PHONE.matches ? false : NARROW.matches ? narrowHidden : panelState.hidden;
 function syncPanels(){
   document.querySelectorAll('.fp').forEach(fp=>{
     const min=!!panelState.min[fp.dataset.panel];
     fp.classList.toggle('min',min); fp.querySelector('.fph button').setAttribute('aria-expanded',String(!min));
   });
-  $('#panels').hidden=panelState.hidden;
-  $('#panelsToggle').setAttribute('aria-pressed',String(!panelState.hidden));
-  $('.stagebody').classList.toggle('with-panels',!panelState.hidden);
+  const hidden=panelsHidden();
+  $('#panels').hidden=hidden;
+  $('#panelsToggle').setAttribute('aria-pressed',String(!hidden));
+  $('.stagebody').classList.toggle('with-panels',!hidden);
 }
 $('#panels').addEventListener('click',e=>{
   const b=e.target.closest('.fph button'); if(!b) return;
   const k=b.closest('.fp').dataset.panel; panelState.min[k]=!panelState.min[k];
   syncPanels();
 });
-$('#panelsToggle').addEventListener('click',()=>{ panelState.hidden=!panelState.hidden; store.set(PANELS_KEY,{hidden:panelState.hidden}); syncPanels(); render(); });
+$('#panelsToggle').addEventListener('click',()=>{
+  if(NARROW.matches) narrowHidden=!narrowHidden;
+  else { panelState.hidden=!panelState.hidden; store.set(PANELS_KEY,{hidden:panelState.hidden}); }
+  syncPanels(); render();
+});
+[NARROW,PHONE].forEach(q=>q.addEventListener('change',()=>{ narrowHidden=true; syncPanels(); render(); }));
 syncPanels();
 
 /* ============ fonts UI ============ */
@@ -3130,14 +3210,19 @@ function applyStyle(o){
   return Object.keys(v).length+colors.length;
 }
 function applyPreset(o){ if(!applyStyle(o)) return false; store.set('opentitlecard.custom',S.custom); buildSwatches(); persistStyle(); syncControls(); record(); nudgeSig=''; render(); return true; }
-$('#presetSave').addEventListener('click',()=>{
+// Presets aren't part of undo, so replacing or deleting one asks first.
+const hasPreset = n => Object.prototype.hasOwnProperty.call(presets(),n);
+$('#presetSave').addEventListener('click',async()=>{
   const n=$('#presetName').value.trim(); if(!n) return;
+  if(hasPreset(n) && !await confirmAction({title:`Replace “${n}”?`, message:'A preset with this name already exists. It will be overwritten with the current style. This can\'t be undone.', ok:'Replace preset'})) return;
   const p=presets(), o={}; STYLE_KEYS.forEach(k=>o[k]=S[k]); o.custom=S.custom; p[n]=o; store.set('opentitlecard.presets',p); refreshPresets(); $('#presetSel').value=n; updateDefaultBtn();
 });
 $('#presetLoad').addEventListener('click',()=>{ const o=presets()[$('#presetSel').value]; if(o) applyPreset(o); });
-$('#presetDel').addEventListener('click',()=>{
-  const n=$('#presetSel').value, p=presets(); delete p[n]; store.set('opentitlecard.presets',p);
-  if(n && n===defaultName()) store.set(DEFAULT_PRESET_KEY,null);   // a deleted preset can't stay the default
+$('#presetDel').addEventListener('click',async()=>{
+  const n=$('#presetSel').value; if(!n) return;
+  if(!await confirmAction({title:`Delete “${n}”?`, message:'The preset is removed from this browser. Your cards keep their look. This can\'t be undone.'+(n===defaultName()?' It is also your default preset, so there will be no default.':''), ok:'Delete preset'})) return;
+  const p=presets(); delete p[n]; store.set('opentitlecard.presets',p);
+  if(n===defaultName()) store.set(DEFAULT_PRESET_KEY,null);   // a deleted preset can't stay the default
   refreshPresets();
 });
 $('#presetSel').addEventListener('change',updateDefaultBtn);
@@ -3181,8 +3266,11 @@ function exportCanvas(){
 $('#export').addEventListener('click',async()=>{
   await Promise.all([rememberedReady,bundledReady,emojiImagesReady()]);   // only waits in the first moments after the page opens, while remembered fonts load
   const c=exportCanvas();
-  if(!c) return;   // the button is disabled while the export would be over 4K
-  if(!S.emptySlots){ const lost=missingIn(S.emo); if(lost.length) toast(missingNote(lost)); }
+  if(!c||!L.lines.length) return;   // the button is disabled while the export would be over 4K or blank
+  const lost=S.emptySlots?[]:missingIn(S.emo), notes=[];
+  if(cardClip(exportGeometry())) notes.push('The card runs past the edge of the canvas, so part of it is cut off in this PNG.');
+  if(lost.length) notes.push(missingNote(lost));
+  if(notes.length) toast(notes.join(' '));
   const stem=(S.text.replace(/\p{Extended_Pictographic}|️|‍/gu,'').trim().split(/\s+/).map(w=>w.replace(/[^\p{L}\p{N}_\-]/gu,'')).filter(Boolean).slice(0,5).join('-')||'titlecard').slice(0,40);
   c.toBlob(b=>download(b,`titlecard_${stem}.png`),'image/png');
 });
@@ -3508,7 +3596,7 @@ const HELP=[
  ['ul',[
   '**Left:** the {{Text}} box with colors, styles and fonts, then {{Titlecard Properties}} (the card\'s look) and {{Presets}}.',
   '**Middle:** the live preview. What you see is what exports (the slot outlines and guides are preview only).',
-  '**Right:** floating panels: {{Cards}}, {{Emoji}}, {{Canvas}}, {{Mock-up & safe zone}} and {{Export}}. Click a panel\'s title to fold it; the {{Panels}} button hides them all.',
+  '**Right:** floating panels: {{Cards}}, {{Emoji}}, {{Canvas}}, {{Mock-up & safe zone}} and {{Export}}. Click a panel\'s title to fold it; the {{Panels}} button hides them all. In a small window they start hidden, or sit under the text.',
   '**Top:** {{Undo}} and {{Redo}}, the preview background, the set\'s name, the {{File}} menu and this guide.']],
  ['h','Your first card'],
  ['ol',[
@@ -3599,7 +3687,7 @@ const HELP=[
  'Place the PNG on the timeline above your video. With the canvas the same size as your sequence it lines up exactly; with {{Tight crop}}, scale the PNG in the editor instead. The {{Emoji Slot}} list gives the Position values for pasting your own emoji on top.']},
 {id:'data',title:'Presets, settings and your data',blocks:[
  ['h','Presets'],
- 'A preset saves the card\'s **look** (fonts, colors, sizes, box) but never the text. Type a name and {{Save}}; {{Load}} applies one. {{Set as default}} (★) makes a preset the starting look the first time the app opens. {{File}} › {{Import preset}} and {{Export current style as a preset}} move presets between computers as `.json` files.',
+ 'A preset saves the card\'s **look** (fonts, colors, sizes, box) but never the text. Type a name and {{Save}}; {{Load}} applies one. Replacing or deleting a preset asks first, because undo doesn\'t cover presets. {{Set as default}} (★) makes a preset the starting look the first time the app opens. {{File}} › {{Import preset}} and {{Export current style as a preset}} move presets between computers as `.json` files.',
  ['h','What the browser remembers'],
  ['ul',['The last look and canvas size, your presets, palette colors and the fonts you loaded.','Your emoji library.','Panel and overlay settings.','**Never** the text of your cards: save a set for that.']],
  'None of it leaves your computer. The only thing the app fetches is its own page, now and then, to see whether a newer version is out; a green **Update available** button appears when there is one.',
@@ -3625,7 +3713,9 @@ const HELP=[
   '**⚠ in the Font family box:** that font is not on this computer, so the preview would use another one. Pick another font, {{Load font file…}}, or use {{Reset to Linik Sans}} in the pop-up. The warning also shows in the header and before an export.',
   '**Faux italic / Faux bold:** the font has no real italic (or no heavier weight), so the app slants or thickens the letters. Load the font\'s italic or bold file for the real thing.',
   '**A red slot with ⚠ on the preview:** the card names an emoji image that is not in this browser\'s library (for example a set saved on another computer). The slot stays empty in the PNG. Add an image with that name, or pick another one.',
-  '**Download PNG is greyed out:** a tight crop at that Export scale would be bigger than 3840 px on a side. Lower the scale.',
+  '**The card is bigger than the canvas** (bottom bar): part of it would be cut off in the PNG. **Fit to canvas** lowers {{Scale}} until it fits, for every card that shares the style; or wrap the text with {{Max card width}}. If the card fits but sits past the edge, move it back with {{X offset}} and {{Y offset}}. The export dialog marks these cards too.',
+   '**Type some text first:** the card is empty, so there is nothing to export.',
+   '**Download PNG is greyed out:** a tight crop at that Export scale would be bigger than 3840 px on a side. Lower the scale.',
   '**The card leaves the safe zone** (bottom bar, when a safe zone is shown): move or shrink the card, or turn the overlay off.',
   '**Update available:** a newer version of the app is out. Click it to reload; unsaved cards are protected by the browser\'s usual prompt.']]]}
 ];
@@ -4433,13 +4523,15 @@ function missingFonts(){
 let batchTooLarge=false;
 function fillBatchGrid(){
   stash();
-  const grid=$('#bGrid'); grid.innerHTML=''; batchItems=[]; batchTooLarge=false;
+  const grid=$('#bGrid'); grid.innerHTML=''; batchItems=[]; batchTooLarge=false; let cut=0;
   cards.forEach((c,idx)=>{
     const item=document.createElement('div'), th=document.createElement('div'), fn=document.createElement('div');
     item.className='bitem'; th.className='thumb'; fn.className='fn';
+    let clipped=false;
     const cvs=withCard(c,()=>{
       if(!L.lines.length) return null;
-      const g=exportGeometry(), k=Math.min(1,360/g.W), t=document.createElement('canvas');
+      const g=exportGeometry(); clipped=!!cardClip(g);
+      const k=Math.min(1,360/g.W), t=document.createElement('canvas');
       if(tooLarge(g)) batchTooLarge=true;   // same limit exportCanvas() enforces
       t.width=Math.max(1,Math.round(g.W*k)); t.height=Math.max(1,Math.round(g.H*k));
       draw(t.getContext('2d'),t.width,t.height,{u:g.u*k,cx:g.cx*k,cy:g.cy*k,guides:false,sel:null,emoji:!S.emptySlots});
@@ -4452,13 +4544,17 @@ function fillBatchGrid(){
       btn.setAttribute('aria-label',`Preview card ${idx+1}`); btn.appendChild(cvs); item.appendChild(btn);
       const at=batchItems.filter(b=>!b.empty).length; btn.addEventListener('click',()=>openPreview(at));
     }else{ item.appendChild(th); item.classList.add('skip'); }
-    item.appendChild(fn); grid.appendChild(item); batchItems.push({idx,empty:!cvs,fn});
+    item.appendChild(fn);
+    if(clipped){ cut++; const n=document.createElement('div'); n.className='cut'; n.textContent='⚠ Cut off by the canvas'; item.appendChild(n); }
+    grid.appendChild(item); batchItems.push({idx,empty:!cvs,fn});
   });
   const [W,H]=frameDims();
   $('#bInfo').textContent=S.tight?`Each card is cropped to its own size at ${S.exportScale}×, transparent PNG.`:`${W} × ${H} px, transparent PNG.`;
   const missing=missingFonts();
   $('#bFont').style.display=missing.length?'block':'none';
   if(missing.length) $('#bFont').textContent=`${missing.map(f=>`“${f}”`).join(', ')} ${missing.length===1?"isn't":"aren't"} installed on this computer, so some cards use a fallback font. Install ${missing.length===1?'it':'them'} or load the font file first.`;
+  $('#bClip').style.display=cut?'block':'none';
+  $('#bClip').textContent=cut?`${cut===1?'1 card runs':`${cut} cards run`} past the edge of the canvas and will be cut off. Close this and lower Scale, or pick a larger canvas.`:'';
   $('#bStatus').textContent=batchTooLarge?`A card would be too large: exports are limited to ${MAX_SIDE} px on each side (4K). Lower the export scale.`:'';
   refreshBatchNames();
 }
