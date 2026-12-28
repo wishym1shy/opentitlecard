@@ -1,4 +1,4 @@
-const { test, expect, seedDefault, confirmDialog, setText, setSelection, exportPng, inspectPng, addCard, makePng: png } = require('./helpers');
+const { test, expect, seedDefault, confirmDialog, setText, settle, setSelection, exportPng, inspectPng, addCard, makePng: png } = require('./helpers');
 
 // Where a picture sits in its slot: X, Y and Size per slot, the quick starting points, copying a placement, and the
 // preview's alignment guides. Images are made here (no artwork anywhere).
@@ -120,6 +120,7 @@ test.describe('emoji placement in the slot', () => {
     const b = await selectSlot(page); await assign(page, 'red');
     const steps = () => page.evaluate(() => __tt.history.length);
     const before = await steps();
+    await settle(page); // the controls appear with the next render: measure them after it
     const h = await page.locator('[data-view-scrub="anX"]').boundingBox();
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
     for (let i = 1; i <= 8; i++) await page.mouse.move(h.x + h.width / 2 + i * 3, h.y + h.height / 2);

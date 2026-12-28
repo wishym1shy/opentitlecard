@@ -223,16 +223,21 @@ test.describe('emoji library', () => {
     expect((await lib(page)).map((e) => e.name)).toEqual(['good']);
   });
 
+  // The reset clears storage first and reloads after that: wait for the new page, or the checks would read the old one.
+  async function reset(page, id) {
+    await page.click('#fileMenuBtn'); await page.click(id);
+    await page.waitForSelector('#confirmDlg[open]');
+    await Promise.all([page.waitForEvent('load'), page.click('#cOk')]);
+    await page.waitForFunction(() => window.__tt && window.__tt.L);
+    await page.evaluate(() => __tt.emoji.ready);
+  }
+
   test('Reset all clears the library; Soft reset keeps it', async ({ app: { page } }) => {
     await add(page, [file('keep.png', solid())]);
-    await page.click('#fileMenuBtn'); await page.click('#softReset'); await confirmDialog(page, true);
-    await page.waitForFunction(() => window.__tt && window.__tt.L);
-    await page.evaluate(() => __tt.emoji.ready);
+    await reset(page, '#softReset');
     expect((await lib(page)).length).toBe(1);
     await expandUi(page);
-    await page.click('#fileMenuBtn'); await page.click('#resetAll'); await confirmDialog(page, true);
-    await page.waitForFunction(() => window.__tt && window.__tt.L);
-    await page.evaluate(() => __tt.emoji.ready);
+    await reset(page, '#resetAll');
     expect(await lib(page)).toEqual([]);
   });
 
