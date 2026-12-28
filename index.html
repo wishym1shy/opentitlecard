@@ -434,7 +434,7 @@
 </head>
 <body>
 <header>
-  <h1>OpenTitlecard <a id="appVersion" href="https://github.com/wishym1shy/opentitlecard/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="What's new in this version (changelog on GitHub)">v1.76</a></h1>
+  <h1>OpenTitlecard <a id="appVersion" href="https://github.com/wishym1shy/opentitlecard/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" title="What's new in this version (changelog on GitHub)">v1.78</a></h1>
   <button id="updateBtn" type="button" hidden title="A newer version of OpenTitlecard is out. Click to reload the page and get it (save your set first)."></button>
   <a class="gh" href="https://github.com/wishym1shy/opentitlecard" target="_blank" rel="noopener noreferrer" title="View the source on GitHub">
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
@@ -3108,7 +3108,7 @@ function showRemembered(){
 $('#fontForget').addEventListener('click',async()=>{
   const ok=await confirmAction({title:'Forget the remembered fonts?',message:'The fonts you loaded from files are removed from this browser. They stay usable until you close this page; after that, load the files again to use them.',ok:'Forget fonts'});
   if(!ok) return;
-  try{ await fontStore('readwrite',st=>st.clear()); await fontStore('readwrite',st=>st.clear(),LEGACY_STORE); remembered=[]; rememberedAliases=[]; rememberedIds.clear(); saveRememberedNames(); }catch(e){}
+  try{ await fontStore('readwrite',st=>st.clear()); await fontStore('readwrite',st=>st.clear(),LEGACY_STORE); remembered=[]; rememberedAliases=[]; rememberedIds.clear(); saveRememberedNames(); }catch(e){ fileMsg("Couldn't delete the remembered fonts from this browser. Close other tabs with this app and try again.",true); }
   showRemembered();
 });
 /* The font picker: a menu under the family box (the chevron, or the arrow keys, or typing), grouped into the fonts that
@@ -3282,10 +3282,10 @@ function download(blob,name){ const a=document.createElement('a'); a.href=URL.cr
    event fires in a later task, so waiting for it would leave a moment where the dialog is gone but the answer isn't
    applied yet. The close event still answers Esc (and anything else that closes the dialog). */
 let confirmAnswer=null;   // settles the open confirmation once; null when none is open
-function confirmAction({title,message,ok='Continue'}){
+function confirmAction({title,message,ok='Continue',cancel='Cancel'}){
   return new Promise(resolve=>{
     const d=$('#confirmDlg');
-    $('#cTitle').textContent=title; $('#cMsg').textContent=message; $('#cOk').textContent=ok;
+    $('#cTitle').textContent=title; $('#cMsg').textContent=message; $('#cOk').textContent=ok; $('#cCancel').textContent=cancel;
     if(confirmAnswer) confirmAnswer(false);   // a question still open is answered no, never left hanging
     if(d.open) d.close('cancel');
     d.returnValue='';
@@ -3692,7 +3692,7 @@ const HELP=[
  ['ul',['The last look and canvas size, your presets, palette colors and the fonts you loaded.','Your emoji library.','Panel and overlay settings.','**Never** the text of your cards: save a set for that.']],
  'None of it leaves your computer. The only thing the app fetches is its own page, now and then, to see whether a newer version is out; a green **Update available** button appears when there is one.',
  ['h','Resets'],
- '{{File}} › {{Soft reset…}} puts the settings back to how the app first opens and keeps your presets, palette, fonts and emoji. {{Reset all…}} deletes everything the app keeps. Both say what they will do before you confirm.']},
+ '{{File}} › {{Soft reset…}} puts the settings back to how the app first opens and keeps your presets, palette, fonts and emoji. {{Reset all…}} deletes everything the app keeps. Both say what they will do before you confirm, and tell you if the browser could not delete something.']},
 {id:'keys',title:'Keys and mouse',blocks:[
  ['h','Anywhere'],
  ['keys',[['Mod+S','Save the set'],['Mod+Shift+S','Save the set as…'],['Mod+O','Open a set'],['Mod+Z','Undo'],['Mod+Shift+Z','Redo (also Ctrl+Y)'],['?','Open this guide (when you are not typing in a field)'],['Esc','Close a dialog or a menu']]],
@@ -3950,10 +3950,39 @@ The cards on the page are cleared too. Save the set first if you want to keep th
 • the cards on the page
 This can't be undone. Save the set first, and export any preset you want to keep.`},
 };
+// Whether a delete really happened: false when it failed, or when a stuck store hasn't answered in time.
+const RESET_WAIT=5000;
+function deleted(p){
+  let t; const late=new Promise(res=>{ t=setTimeout(()=>res(false),RESET_WAIT); });
+  return Promise.race([p.then(()=>true,()=>false),late]).finally(()=>clearTimeout(t));
+}
+// Deletes what this kind of reset promises and returns what could not be deleted, in words (none when all went).
+async function clearStored(kind){
+  const left=[];
+  if(kind==='all' && idb){   // without IndexedDB no font or image was ever kept
+    const [faces,legacy,emoji]=await Promise.all([
+      deleted(fontStore('readwrite',st=>st.clear(),FACE_STORE)), deleted(fontStore('readwrite',st=>st.clear(),LEGACY_STORE)),
+      deleted(emojiStore('readwrite',st=>st.clear()))]);
+    if(!faces||!legacy) left.push('your remembered fonts');
+    if(!emoji) left.push('your emoji library');
+  }
+  // last, right before the reload, so nothing on the page writes a setting back in between
+  try{
+    const mine=()=>Object.keys(localStorage).filter(k=>kind==='all'?isAppKey(k):SOFT_RESET_KEYS.includes(k));
+    for(const k of mine()) try{ localStorage.removeItem(k); }catch(e){}
+    if(mine().length) left.push('some settings');
+  }catch(e){}   // storage unavailable: nothing was kept there
+  return left;
+}
 async function resetApp(kind){
   if(!await confirmAction(RESETS[kind])) return;
-  try{ Object.keys(localStorage).filter(k=>kind==='all'?isAppKey(k):SOFT_RESET_KEYS.includes(k)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
-  if(kind==='all'){ for(const n of [FACE_STORE,LEGACY_STORE]){ try{ await fontStore('readwrite',st=>st.clear(),n); }catch(e){} } try{ await emojiStore('readwrite',st=>st.clear()); }catch(e){} }
+  fileMsg('Resetting…');   // a stuck store can take RESET_WAIT
+  // The warning promised these are deleted, so a failure is said out loud, before the reload would hide it.
+  for(let left; (left=await clearStored(kind)).length;){
+    const again=await confirmAction({title:"Some things couldn't be deleted",ok:'Try again',cancel:'Reload anyway',
+      message:`The browser didn't delete these, so they may still be stored on this computer:\n${left.map(x=>'• '+x).join('\n')}\nEverything else was reset. Close any other tabs with this app and try again, or clear this site's data in your browser's settings.`});
+    if(!again) break;
+  }
   resetting=true; location.reload();
 }
 $('#softReset').addEventListener('click',()=>resetApp('soft'));

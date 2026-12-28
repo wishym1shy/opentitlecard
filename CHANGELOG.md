@@ -4,6 +4,12 @@ What changed in OpenTitlecard, newest first. The version is shown next to the ap
 
 Versions are `vMAJOR.MINOR`. Each merged pull request that changes the app adds one to the minor number (v1.31 → v1.32 → …). The changelog started at v1.31: v1.27 stands for everything merged before the UI review that led to v1.28–v1.31 (pull requests up to #31), so the numbers line up with the work done.
 
+## v1.78
+
+### Fixed
+- **"Reset all" tells you when something couldn't be deleted.** If the browser failed to delete your remembered fonts or emoji library, the app reloaded as if everything was gone. It now names what may still be stored and lets you try again.
+- **"Forget them" (remembered fonts) also says so when the deletion fails.**
+
 ## v1.76
 
 ### Added

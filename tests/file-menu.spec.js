@@ -257,5 +257,65 @@ test.describe('resets', () => {
     expect(await page.evaluate(() => [__tt.S.size, __tt.S.family])).toEqual([100, 'Linik Sans']);
     await expect(page.locator('#presetSel option', { hasText: 'Mine' })).toHaveCount(0);
   });
+
+  // Makes deleting from one of the app's IndexedDB stores fail ('fail') or never answer ('hang') until __ok() is called.
+  // The override goes with the page, so the reloaded page reads the real stores.
+  const breakDelete = (page, store, how) => page.evaluate(({ store, how }) => {
+    const clear = IDBObjectStore.prototype.clear, tx = IDBDatabase.prototype.transaction;
+    window.__ok = () => { IDBObjectStore.prototype.clear = clear; IDBDatabase.prototype.transaction = tx; };
+    if (how === 'fail') IDBObjectStore.prototype.clear = function () { if (this.name === store) throw new DOMException('disk', 'UnknownError'); return clear.call(this); };
+    else IDBDatabase.prototype.transaction = function (n, m) { return n === store && m === 'readwrite' ? { objectStore: () => ({ clear() {} }) } : tx.call(this, n, m); };
+  }, { store, how });
+  const image = { name: 'keep.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>') };
+  const addEmoji = async (page) => { await page.setInputFiles('#emFile', image); await page.evaluate(() => __tt.emoji.idle); };
+  const emojiKept = (page) => page.evaluate(async () => { await __tt.emoji.ready; return __tt.emoji.library.length; });
+  const failed = (page) => expect(page.locator('#cTitle')).toHaveText("Some things couldn't be deleted", { timeout: 8000 });
+
+  test('Reset all says what could not be deleted before it reloads; Try again finishes the job', async ({ app: { page } }) => {
+    await addEmoji(page);
+    await breakDelete(page, 'emoji', 'fail');
+    await fileMenu(page, 'resetAll'); await page.click('#cOk');
+    await failed(page);
+    await expect(page.locator('#cMsg')).toContainText('your emoji library');
+    await expect(page.locator('#cMsg')).not.toContainText('fonts');   // only what really failed
+    await page.evaluate(() => window.__ok());
+    await Promise.all([page.waitForEvent('load'), page.click('#cOk')]);   // Try again
+    await page.waitForFunction(() => window.__tt && window.__tt.L);
+    expect(await emojiKept(page)).toBe(0);
+  });
+
+  test('Reload anyway resets the rest and keeps what could not be deleted; Forget them reports a failure too', async ({ app: { page } }) => {
+    await returningUser(page);
+    await breakDelete(page, 'faces', 'fail');
+    await fileMenu(page, 'resetAll'); await page.click('#cOk');
+    await failed(page);
+    await expect(page.locator('#cMsg')).toContainText('your remembered fonts');
+    await expect(page.locator('#cCancel')).toHaveText('Reload anyway');
+    await Promise.all([page.waitForEvent('load'), page.click('#cCancel')]);
+    await page.waitForFunction(() => window.__tt && window.__tt.L);
+    expect(await keys(page)).not.toContain('opentitlecard.presets');
+    await expandUi(page);
+    await expect(page.locator('#fontMem')).toBeVisible();   // the fonts really were still stored
+    await breakDelete(page, 'faces', 'fail');
+    await page.click('#fontForget');
+    await page.click('#cOk');
+    await expect(page.locator('#fileMsg')).toContainText("Couldn't delete the remembered fonts");
+    await expect(page.locator('#fontMem')).toBeVisible();
+  });
+
+  test('a store that never answers is reported too, instead of waiting for ever', async ({ app: { page } }) => {
+    await breakDelete(page, 'emoji', 'hang');
+    await fileMenu(page, 'resetAll'); await page.click('#cOk');
+    await failed(page);
+    await expect(page.locator('#cMsg')).toContainText('your emoji library');
+  });
+
+  test('a setting that will not go is reported (Soft reset)', async ({ app: { page } }) => {
+    await returningUser(page);
+    await page.evaluate(() => { Storage.prototype.removeItem = () => { throw new Error('no'); }; });
+    await fileMenu(page, 'softReset'); await page.click('#cOk');
+    await failed(page);
+    await expect(page.locator('#cMsg')).toContainText('some settings');
+  });
 });
 
