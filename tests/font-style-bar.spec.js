@@ -45,6 +45,7 @@ test.describe('the style bar', () => {
     await setSelection(page, 8); // a caret inside "brave"
     await page.click('#und');
     expect(await S(page, 'und')).toBe('00000011111000000');
+    await expectPressed(page, '#und', 'true'); // with only a caret, nothing but the button's own render can update it
     await page.click('#ital');
     expect(await S(page, 'ital')).toBe('00000011111000000');
     expect(await S(page, 'bold')).toBe('00000000000000000');
@@ -54,7 +55,7 @@ test.describe('the style bar', () => {
     await setText(page, 'Hello brave world');
     await setSelection(page, 0, 5); await page.click('#bold');
     await setSelection(page, 0, 5); await expectPressed(page, '#bold', 'true');
-    await setSelection(page, 6, 11); await settle(page); await expectPressed(page, '#bold', 'false'); // another word
+    await setSelection(page, 6, 11); await expectPressed(page, '#bold', 'false'); // another word: no settle(), the app must follow the selection by itself
     await setSelection(page, 0, 11); await settle(page); await expectPressed(page, '#bold', 'false'); // mixed
     await page.click('#bold'); // mixed: puts it on everything
     expect(await S(page, 'bold')).toBe('11111011111000000'); // the space between is left alone
