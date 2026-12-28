@@ -7,7 +7,8 @@ Versions are `vMAJOR.MINOR`. Each merged pull request that changes the app adds 
 ## v1.77
 
 ### Fixed
-- **"Add from list" no longer keeps the example card.** On a fresh page, the untouched "Type your Titlecard here!" card stayed in the set and was exported with your titles. The first pasted title now takes its place. A card you typed in, styled, nudged or renamed is kept.
+- **"Add from list" no longer keeps the example card.** On a fresh page, the untouched "Type your Titlecard here!" card stayed in the set and was exported with your titles. The first pasted title now takes its place. A card you typed in, styled, nudged or renamed is kept (an empty card is still replaced, whatever its name).
+- **Pasting only empty spreadsheet cells into "Add from list" no longer breaks the card list.** It now says there is nothing to add.
 
 ## v1.76
 

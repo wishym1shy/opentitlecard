@@ -104,10 +104,22 @@ test.describe('cards', () => {
     expect(await texts(page)).toEqual([example]);
   });
 
+  test('"Add from list" with only empty quoted cells adds nothing, says so, and leaves the cards alone', async ({ app: { page } }) => {
+    const before = await texts(page);
+    await paste(page, '""\t""');
+    expect(await texts(page)).toEqual(before);
+    expect(await page.evaluate(() => __tt.active)).toBe(0);
+    await expect(page.locator('#fileMsg')).toHaveText('Nothing to add: the pasted cells are empty.');
+    await expect(page.locator('#listBox')).toBeVisible(); // still open, to paste something else
+    await page.fill('#listText', 'One'); await page.click('#listAdd'); await settle(page);
+    expect(await texts(page)).toEqual(['One']);
+  });
+
   for (const [what, change] of [
     ['typed in', (page) => setText(page, 'Mine')],
     ['colored', async (page) => { await page.click('#text'); await page.keyboard.press('Control+A'); await page.click('#swatches .sw >> nth=2'); }],
     ['given its own style', (page) => page.check('#cardOwn')],
+    ['nudged', async (page) => { await page.fill('input[data-i="0"][data-a="x"]', '12'); await page.press('input[data-i="0"][data-a="x"]', 'Enter'); }],
     ['renamed', async (page) => { await page.dblclick('#cardList [data-card="0"]'); await page.fill('#cardRename', 'Opener'); await page.keyboard.press('Enter'); }],
   ]) {
     test(`"Add from list" keeps a first card that was ${what}`, async ({ app: { page } }) => {

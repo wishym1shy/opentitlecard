@@ -3484,6 +3484,7 @@ $('#listAdd').addEventListener('click',()=>{
   const rows=!block && raw.includes('\t') ? tsvRows(all.replace(/^\n+|\n+$/g,'')).filter(r=>r.some(f=>f.trim())).map(r=>
       r.length<2 ? {name:'',text:r[0].trim()} : {name:cleanName(r[0]), text:r.slice(1).join(' ').trim()})
     : (block?raw.split(/\n\s*\n/):raw.split('\n')).map(x=>x.trim()).filter(Boolean).map(listRow);
+  if(!rows.length){ fileMsg('Nothing to add: the pasted cells are empty.'); return; }   // quoted empty cells get past the check above
   stash();
   // A lone card holding nothing of the user's gives way to the first pasted title: an empty one, or the fresh page's
   // example text left as it was (it would otherwise end up in the ZIP). A name the user gave it counts as theirs.
@@ -3658,7 +3659,7 @@ const HELP=[
  'A **set** is a list of cards that share one look: handy for a whole video\'s worth of titlecards. The {{Cards}} panel lists them.',
  ['ul',[
   'Add, duplicate, move or delete cards with the buttons under the list. New cards are called Titlecard 1, 2, 3… Double-click a name or press [[F2]] to rename.',
-  '{{Add from list}} (the first icon above the list) turns pasted lines into cards (the example card a new set starts with is replaced); paste two columns from a spreadsheet to name them too.',
+  '{{Add from list}} (the first icon above the list) turns pasted lines into cards (the example card on a freshly opened page is replaced if you left it untouched); paste two columns from a spreadsheet to name them too.',
   'Cards share one style. Tick {{This card has its own style}} to give a card its own look; {{Apply preset to all cards}} puts everyone back on one.']],
  ['h','Saving'],
  'Cards are **not kept in the browser**. Save the set with {{File}} › {{Save set}} ([[Mod+S]]); it makes a `.opntcd` file. Open one with {{File}} › {{Open set…}} ([[Mod+O]]) or by dropping it on the page. The set\'s name (next to {{File}}) becomes the file name. The browser warns you before you close the tab with unsaved cards.',
