@@ -88,6 +88,47 @@ test.describe('cards', () => {
     expect(st.texts).toEqual(['One', 'Two words', 'Three', 'Line a\nLine b', 'Line c']);
     expect(st.active).toBe(3);
   });
+
+  const paste = async (page, text) => {
+    await page.click('#listToggle'); await page.fill('#listText', text); await page.click('#listAdd'); await settle(page);
+  };
+  const texts = (page) => page.evaluate(() => __tt.cards.map((c, i) => (i === __tt.active ? __tt.S.text : c.text)));
+
+  test('"Add from list" replaces the untouched example card, so it is never exported; undo brings it back', async ({ app: { page } }) => {
+    const [example] = await texts(page);
+    await paste(page, 'One\nTwo');
+    expect(await texts(page)).toEqual(['One', 'Two']);
+    expect(await page.evaluate(() => __tt.cards.map((c) => c.name))).toEqual(['Titlecard 1', 'Titlecard 2']);
+    await expect(page.locator('#batchOpen')).toHaveText('Export all 2 as ZIP…');
+    await page.click('#undo'); await settle(page);
+    expect(await texts(page)).toEqual([example]);
+  });
+
+  test('"Add from list" with only empty quoted cells adds nothing, says so, and leaves the cards alone', async ({ app: { page } }) => {
+    const before = await texts(page);
+    await paste(page, '""\t""');
+    expect(await texts(page)).toEqual(before);
+    expect(await page.evaluate(() => __tt.active)).toBe(0);
+    await expect(page.locator('#fileMsg')).toHaveText('Nothing to add: the pasted cells are empty.');
+    await expect(page.locator('#listBox')).toBeVisible(); // still open, to paste something else
+    await page.fill('#listText', 'One'); await page.click('#listAdd'); await settle(page);
+    expect(await texts(page)).toEqual(['One']);
+  });
+
+  for (const [what, change] of [
+    ['typed in', (page) => setText(page, 'Mine')],
+    ['colored', async (page) => { await page.click('#text'); await page.keyboard.press('Control+A'); await page.click('#swatches .sw >> nth=2'); }],
+    ['given its own style', (page) => page.check('#cardOwn')],
+    ['nudged', async (page) => { await page.fill('input[data-i="0"][data-a="x"]', '12'); await page.press('input[data-i="0"][data-a="x"]', 'Enter'); }],
+    ['renamed', async (page) => { await page.dblclick('#cardList [data-card="0"]'); await page.fill('#cardRename', 'Opener'); await page.keyboard.press('Enter'); }],
+  ]) {
+    test(`"Add from list" keeps a first card that was ${what}`, async ({ app: { page } }) => {
+      await change(page); await settle(page);
+      const [mine] = await texts(page);
+      await paste(page, 'One\nTwo');
+      expect(await texts(page)).toEqual([mine, 'One', 'Two']);
+    });
+  }
 });
 
 test.describe('batch file names', () => {
